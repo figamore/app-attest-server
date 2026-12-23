@@ -1,6 +1,6 @@
 {
   "name": "app-attest-server",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "description": "A robust and easy-to-use npm package that provides server-side validation of Apple App Attest artifacts and assertions. Simple toolkit for iOS device attestation.",
   "main": "src/index.js",
   "scripts": {
