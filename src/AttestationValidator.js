@@ -29,15 +29,20 @@ oyFraWVIyd/dganmrduC1bmTBGwD
 
 const extractCredCertificates = (decodedObject) => {
     try {
-        const credCertBuffer = decodedObject['attStmt']['x5c'][0]   //credCert
-        const caCertBuffer = decodedObject['attStmt']['x5c'][1]   //caCert
+        const chain = decodedObject?.attStmt?.x5c;
+        if (!Array.isArray(chain) || chain.length !== 2 || !chain.every(Buffer.isBuffer)) {
+            return false;
+        }
+        const [credCertBuffer, caCertBuffer] = chain;
 
         const credCert = new X509Certificate(credCertBuffer);
         const caCert = new X509Certificate(caCertBuffer);
         const appleCert = new crypto.X509Certificate(Apple_App_Attestation_Root_CA)
 
-        credCert.verify(caCert.publicKey)
-        caCert.verify(appleCert.publicKey);
+        // A signature mismatch returns false without throwing.
+        if (!credCert.verify(caCert.publicKey) || !caCert.verify(appleCert.publicKey)) {
+            return false;
+        }
         return credCert
     } catch (error) {
         console.error('Error: Certificate Error')
@@ -155,7 +160,7 @@ const validateAttestation = (attestationNonce, keyId, rawAttestObject, teamId, b
 
     const credCert = decodedAttestObject['attStmt']['x5c'][0]
     const extensionValue = getExtensionValue(credCert)
-    const nonceMatch = compareAttestNonce(extensionValue, compositeNonce)
+    const nonceMatch = extensionValue && compareAttestNonce(extensionValue, compositeNonce)
 
     if (!nonceMatch) return {
         result: false,
